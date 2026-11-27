@@ -1,0 +1,43 @@
+# Thư viện cài đặt (giữ package.json và package-lock.json)
+node_modules/
+
+# Biến môi trường và thông tin bí mật
+.env
+.env.*
+!.env.example
+
+# Chứng chỉ và khóa dùng cục bộ
+*.pem
+*.key
+*.p12
+*.pfx
+
+# Log khi chạy ứng dụng
+logs/
+*.log
+
+# Kết quả build và báo cáo kiểm thử
+dist/
+build/
+coverage/
+.nyc_output/
+
+# Cache và file tạm
+.cache/
+.npm/
+.eslintcache
+.node_repl_history
+tmp/
+temp/
+*.tmp
+*.swp
+*.swo
+
+# Cấu hình IDE riêng của từng máy
+.vscode/
+.idea/
+
+# File do hệ điều hành tạo
+.DS_Store
+Thumbs.db
+Desktop.ini
