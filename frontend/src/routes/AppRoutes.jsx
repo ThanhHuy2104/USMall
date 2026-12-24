@@ -1,6 +1,8 @@
 import { Route, Routes } from 'react-router-dom'
-import ProductsPage from '../features/products/pages/ProductsPage.jsx'
+import HomePage from '../pages/HomePage.jsx'
+import ErrorPage from '../pages/ErrorPage.jsx'
 import ProductDetailPage from '../features/products/pages/ProductDetailPage.jsx'
+import ProductsPage from '../features/products/pages/ProductsPage.jsx'
 import MyProductsPage from '../features/products/pages/MyProductsPage.jsx'
 import CategoriesPage from '../features/products/pages/CategoriesPage.jsx'
 import SignInPage from '../features/auth/pages/SignInPage.jsx'
@@ -13,24 +15,31 @@ import OrdersPage from '../features/orders/pages/OrdersPage.jsx'
 import OrderDetailPage from '../features/orders/pages/OrderDetailPage.jsx'
 import SalesPage from '../features/orders/pages/SalesPage.jsx'
 import AdminOrdersPage from '../features/admin/pages/AdminOrdersPage.jsx'
+import ProtectedRoute from './ProtectedRoute.jsx'
 
 export default function AppRoutes() {
   return (
     <Routes>
-      <Route path="/" element={<ProductsPage />} />
+      <Route path="/" element={<HomePage />} />
+      <Route path="/products" element={<ProductsPage />} />
       <Route path="/products/:productId" element={<ProductDetailPage />} />
-      <Route path="/products/mine" element={<MyProductsPage />} />
       <Route path="/categories" element={<CategoriesPage />} />
       <Route path="/signin" element={<SignInPage />} />
       <Route path="/signup" element={<SignUpPage />} />
-      <Route path="/profile" element={<ProfilePage />} />
-      <Route path="/admin/users" element={<UsersPage />} />
-      <Route path="/cart" element={<CartPage />} />
-      <Route path="/checkout" element={<CheckoutPage />} />
-      <Route path="/orders" element={<OrdersPage />} />
-      <Route path="/orders/:orderId" element={<OrderDetailPage />} />
-      <Route path="/sales" element={<SalesPage />} />
-      <Route path="/admin/orders" element={<AdminOrdersPage />} />
+      <Route element={<ProtectedRoute allowedRoles={['USER', 'ADMIN']} />}>
+        <Route path="/products/mine" element={<MyProductsPage />} />
+        <Route path="/profile" element={<ProfilePage />} />
+        <Route path="/cart" element={<CartPage />} />
+        <Route path="/checkout" element={<CheckoutPage />} />
+        <Route path="/orders" element={<OrdersPage />} />
+        <Route path="/orders/:orderId" element={<OrderDetailPage />} />
+        <Route path="/sales" element={<SalesPage />} />
+      </Route>
+      <Route element={<ProtectedRoute allowedRoles={['ADMIN']} />}>
+        <Route path="/admin/users" element={<UsersPage />} />
+        <Route path="/admin/orders" element={<AdminOrdersPage />} />
+      </Route>
+      <Route path="*" element={<ErrorPage />} />
     </Routes>
   )
 }
