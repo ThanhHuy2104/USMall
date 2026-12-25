@@ -45,6 +45,27 @@ node seed.js
 
 Seed chỉ dành cho database trống; chạy lại sẽ có thể gặp dữ liệu trùng. Mật khẩu các tài khoản demo là `USMallDemo123!`.
 
+## Quy trình Git
+
+Không làm việc trực tiếp trên `develop`. Mỗi người tạo nhánh tính năng từ `develop`, đặt tên theo dạng `feature/<ten-cong-viec>`, ví dụ:
+
+| Thành viên | Nhánh gợi ý |
+| --- | --- |
+| Trần Thiện Long | `feature/ai-recommendations-chatbot` |
+| Hồ Hữu Nghiêm | `feature/product-search` |
+| Huỳnh Thanh Huy | `feature/cart-orders` |
+| Chu Bảo Minh | `feature/auth-profile` |
+
+Các lệnh bắt đầu công việc:
+
+```bash
+git switch develop
+git pull origin develop
+git switch -c feature/ten-cong-viec
+```
+
+Sau khi hoàn thành, commit và push nhánh feature, tạo Pull Request vào `develop` để nhóm review rồi merge. Nếu nhóm làm việc không dùng Pull Request, cập nhật `develop` và merge nhánh feature theo quy ước chung của nhóm. Không force-push hoặc ghi đè công việc của thành viên khác.
+
 ## Cấu trúc backend
 
 ```text
@@ -126,7 +147,6 @@ Phân công theo project proposal. Người phụ trách cần phối hợp vớ
 **Tài khoản, xác thực và phân quyền.**
 
 - Hoàn thiện `src/modules/auth/` cho `POST /api/auth/signup`, `/signin`, `/refresh`, `/logout`; hash mật khẩu bằng bcrypt và tạo/kiểm tra JWT.
-- Hoàn thiện `src/middlewares/auth.middleware.js` để xác minh access token và role; thống nhất payload user với frontend `AuthContext`.
 - Hoàn thiện `src/modules/user/` cho hồ sơ cá nhân (`GET/PATCH /api/users/me`) và danh sách người dùng dành cho admin.
 - Thiết kế refresh session/cookie an toàn, cấu hình `httpOnly`, `secure` theo môi trường, `sameSite` phù hợp; frontend dùng `withCredentials`.
 - **Database:** phụ trách phối hợp bảng `users`, unique email, role và dữ liệu hồ sơ trong `init.sql`.

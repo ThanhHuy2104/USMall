@@ -28,6 +28,27 @@ npm run preview
 npm run lint
 ```
 
+## Quy trình Git
+
+Không làm việc trực tiếp trên `develop`. Mỗi người tạo nhánh tính năng từ `develop`, đặt tên theo dạng `feature/<ten-cong-viec>`, ví dụ:
+
+| Thành viên | Nhánh gợi ý |
+| --- | --- |
+| Trần Thiện Long | `feature/ai-recommendations-chatbot` |
+| Hồ Hữu Nghiêm | `feature/product-search` |
+| Huỳnh Thanh Huy | `feature/cart-orders` |
+| Chu Bảo Minh | `feature/auth-profile` |
+
+Các lệnh bắt đầu công việc:
+
+```bash
+git switch develop
+git pull origin develop
+git switch -c feature/ten-cong-viec
+```
+
+Sau khi hoàn thành, commit và push nhánh feature, tạo Pull Request vào `develop` để nhóm review rồi merge. Nếu nhóm làm việc không dùng Pull Request, cập nhật `develop` và merge nhánh feature theo quy ước chung của nhóm. Không force-push hoặc ghi đè công việc của thành viên khác.
+
 ## Cấu trúc frontend
 
 ```text
