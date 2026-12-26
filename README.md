@@ -161,6 +161,9 @@ Phân công dưới đây được lấy từ project proposal. Đây là phạm
 - **Frontend:** trang danh sách và chi tiết sản phẩm; tìm kiếm, lọc, sắp xếp.
 - **Backend:** API đọc và tìm kiếm sản phẩm; đăng, sửa, ẩn sản phẩm và kiểm tra người bán có quyền sở hữu.
 - **Database:** phối hợp thiết kế dữ liệu sản phẩm, danh mục và các quan hệ liên quan.
+- **Đã triển khai (`feature/product-search`):**
+  - [x] **Backend (`backend/src/modules/product/`, `backend/src/validators/product.schema.js`):** hoàn thiện đầy đủ 10 API sản phẩm & danh mục (tìm kiếm theo tên, lọc danh mục/khoảng giá, sắp xếp, phân trang, xem chi tiết kèm điểm đánh giá, quản lý sản phẩm của tôi kèm thống kê tồn kho, tạo/sửa sản phẩm kiểm tra chủ sở hữu, ẩn/hiện sản phẩm cho người bán và admin, CRUD danh mục cho admin) với validate Zod và mã lỗi `400/403/404/409`.
+  - [x] **Frontend (`frontend/src/features/products/`, `frontend/src/components/Header.jsx`):** hoàn thiện 4 trang (`ProductsPage`, `ProductDetailPage`, `CategoriesPage`, `MyProductsPage`), service gọi API, bộ component dùng chung (`ProductVisual`, `ProductCard`, `ProductFormModal`) và thanh tìm kiếm trên Header đồng bộ URL query; đầy đủ trạng thái `loading / empty / error` và nối thao tác thêm vào giỏ hàng với `POST /api/cart/items`.
 
 ### Huỳnh Thanh Huy — MSSV 24120323
 
