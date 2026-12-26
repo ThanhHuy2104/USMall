@@ -130,6 +130,16 @@ Phân công theo project proposal. Người phụ trách cần phối hợp vớ
 - Hoàn thiện API danh mục: đọc công khai và tạo/sửa/xóa dành cho admin.
 - **Database:** phụ trách phối hợp bảng `products`, `categories`, quan hệ `seller_id`/`category_id`, ràng buộc giá/tồn kho và dữ liệu liên quan trong `init.sql`.
 - **Bàn giao:** API trả cấu trúc dữ liệu thống nhất, validate đầu vào, trả 404 khi không có tài nguyên và trả 403 khi sai quyền sở hữu.
+- **Tiến độ đã hoàn thành (`feature/product-search`):**
+  - [x] `src/validators/product.schema.js`: bổ sung thông báo lỗi tiếng Việt và Zod schema cho path param (`positiveIdParam`), query công khai (`listProductsQuerySchema`) và query người bán (`listMyProductsQuerySchema`).
+  - [x] `src/modules/product/product.repository.js`: truy vấn MySQL tham số hóa, escape ký tự wildcard cho `LIKE`, ánh xạ `price` sang số và `isVisible` sang boolean, join tên người bán/danh mục, tính `productCount` theo danh mục, tính thống kê đánh giá (`averageRating`, `reviewCount`) và thống kê sản phẩm của người bán (`summary`).
+  - [x] `src/modules/product/product.service.js`: kiểm tra tồn tại tài nguyên (`404`), kiểm tra quyền sở hữu khi sửa/ẩn sản phẩm (`403`) và quyền kiểm duyệt `ADMIN`, kiểm tra trùng tên hoặc danh mục còn sản phẩm (`409`), kiểm tra giao thức `imageUrl` an toàn (`400`).
+  - [x] `src/modules/product/product.controller.js`: hoàn thiện toàn bộ 10 handler:
+    - `GET /api/products` (query: `search`/`q`, `categoryId`, `minPrice`, `maxPrice`, `sort` [`newest`, `oldest`, `price_asc`, `price_desc`, `name_asc`, `name_desc`], `page`, `limit`) → `{ products, pagination }`.
+    - `GET /api/products/:productId` → `{ product }`.
+    - `GET /api/products/mine` (query: `visibility` [`all`, `visible`, `hidden`], `search`, `categoryId`, `sort`) → `{ products, summary }`.
+    - `POST /api/products`, `PATCH /api/products/:productId`, `PATCH /api/products/:productId/visibility` → `{ message, product }`.
+    - `GET /api/products/categories` → `{ categories }`; `POST`/`PATCH`/`DELETE /api/products/categories` (ADMIN).
 
 ### Huỳnh Thanh Huy — MSSV 24120323
 

@@ -97,6 +97,14 @@ Phân công dưới đây theo project proposal. Mỗi người cần thống nh
 - Hoàn thiện `CategoriesPage.jsx` để chọn danh mục và xem sản phẩm phù hợp.
 - Hoàn thiện `MyProductsPage.jsx` cho người bán: xem sản phẩm của mình, tạo mới, sửa, ẩn/hiện sản phẩm và hiển thị lỗi validate/quyền sở hữu.
 - **Bàn giao:** các màn hình sản phẩm gọi API backend, có loading/empty/error và cập nhật URL/query khi phù hợp.
+- **Checklist bàn giao đã hoàn thành (`feature/product-search`):**
+  - [x] `src/features/products/services/product.service.js`: dịch vụ gọi toàn bộ API `/api/products/*` và `POST /api/cart/items` dùng chung Axios client `src/services/api.js`, định dạng giá VNĐ và chuẩn hóa thông báo lỗi.
+  - [x] `src/features/products/components/`: xây dựng `ProductVisual.jsx` (hiển thị ảnh kèm minh họa fallback theo danh mục), `ProductCard.jsx` và `ProductFormModal.jsx` (validate form và hiển thị lỗi server).
+  - [x] `ProductsPage.jsx`: hiển thị danh sách sản phẩm, tìm theo tên, lọc danh mục, sắp xếp, phân trang, đồng bộ URL query (`search`, `categoryId`, `sort`, `page`) và trạng thái `loading / empty / error`.
+  - [x] `ProductDetailPage.jsx`: chi tiết sản phẩm, người bán, tồn kho, chọn số lượng, nối nút **Thêm vào giỏ hàng** / **Mua ngay** với `POST /api/cart/items`, nút kiểm duyệt ẩn sản phẩm cho `ADMIN`, nhúng `ProductReviews`, `Recommendations` và danh sách sản phẩm cùng danh mục.
+  - [x] `CategoriesPage.jsx`: lưới thẻ danh mục kèm số lượng sản phẩm, chọn danh mục để lọc và xem sản phẩm ngay trên trang (đồng bộ `?categoryId=`), kèm thao tác thêm/sửa/xóa danh mục cho `ADMIN`.
+  - [x] `MyProductsPage.jsx`: 3 thẻ thống kê tổng quan, lọc trạng thái hiển thị (`Tất cả`, `Đang hiển thị`, `Đã ẩn`), tìm kiếm, bảng sản phẩm, tạo mới, chỉnh sửa, ẩn/hiện sản phẩm và hiển thị lỗi validate/quyền sở hữu.
+  - [x] `src/components/Header.jsx`: nối thanh tìm kiếm trên Header sang `/products?search=...` và đồng bộ với URL query.
 
 ### Huỳnh Thanh Huy — MSSV 24120323
 

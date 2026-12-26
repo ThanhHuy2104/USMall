@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { Link, NavLink, useNavigate } from 'react-router-dom'
+import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../hooks/useAuth.js'
 
 const navClass = ({ isActive }) =>
@@ -8,9 +8,35 @@ const navClass = ({ isActive }) =>
 export default function Header() {
   const { user, Logout } = useAuth()
   const navigate = useNavigate()
+  const location = useLocation()
   const [accountOpen, setAccountOpen] = useState(false)
+  const [searchQuery, setSearchQuery] = useState('')
   const accountRef = useRef(null)
   const accountButtonRef = useRef(null)
+
+  useEffect(() => {
+    if (location.pathname === '/products') {
+      const params = new URLSearchParams(location.search)
+      setSearchQuery(params.get('search') ?? '')
+    }
+  }, [location.pathname, location.search])
+
+  function handleSearchSubmit(event) {
+    event.preventDefault()
+    const trimmed = searchQuery.trim()
+    const nextParams =
+      location.pathname === '/products' ? new URLSearchParams(location.search) : new URLSearchParams()
+
+    if (trimmed) {
+      nextParams.set('search', trimmed)
+    } else {
+      nextParams.delete('search')
+    }
+    nextParams.delete('page')
+
+    const queryString = nextParams.toString()
+    navigate(queryString ? `/products?${queryString}` : '/products')
+  }
 
   useEffect(() => {
     if (!accountOpen) return undefined
@@ -42,12 +68,19 @@ export default function Header() {
           <NavLink to="/products" className={navClass}>Sản phẩm</NavLink>
           <NavLink to="/categories" className={navClass}>Danh mục</NavLink>
         </nav>
-        <form className="order-last flex h-10 w-full min-w-0 items-center gap-2 rounded-full bg-[#f1f5fb] px-4 text-black sm:order-none sm:max-w-[22rem] sm:flex-1" role="search" onSubmit={(event) => event.preventDefault()}>
+        <form className="order-last flex h-10 w-full min-w-0 items-center gap-2 rounded-full bg-[#f1f5fb] px-4 text-black sm:order-none sm:max-w-[22rem] sm:flex-1" role="search" onSubmit={handleSearchSubmit}>
           <svg className="h-[1.1rem] w-[1.1rem] shrink-0" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
             <circle cx="10.8" cy="10.8" r="6.8" />
             <path d="m16 16 5 5" />
           </svg>
-          <input className="w-full min-w-0 bg-transparent text-sm text-black outline-none placeholder:text-black" aria-label="Tìm sản phẩm" placeholder="Tìm sản phẩm" />
+          <input
+            type="search"
+            value={searchQuery}
+            onChange={(event) => setSearchQuery(event.target.value)}
+            className="w-full min-w-0 bg-transparent text-sm text-black outline-none placeholder:text-black"
+            aria-label="Tìm sản phẩm"
+            placeholder="Tìm sản phẩm"
+          />
         </form>
         <div className="ml-auto flex items-center gap-3 whitespace-nowrap sm:gap-4">
           <NavLink to="/cart" className={(state) => `${navClass(state)} inline-flex items-center gap-2`}>
