@@ -1,26 +1,57 @@
-import { Navigate, Outlet } from "react-router-dom";
-import { useAuth } from "../hooks/useAuth.js";
-import ErrorPage from "../pages/ErrorPage.jsx";
+import {
+    Navigate,
+    Outlet,
+    useLocation
+} from 'react-router-dom';
 
-function ProtectedRoute({ allowedRoles }) {
-  const { user } = useAuth();
+import { useAuth } from '../hooks/useAuth.js';
 
-  // Chưa đăng nhập
-  if (!user) {
-    return <Navigate to="/signin" replace />;
-  }
+import ErrorPage from '../pages/ErrorPage.jsx';
 
-  // Không có quyền truy cập
-  if (!allowedRoles.includes(user.role)) {
-    return (
-      <ErrorPage
-        type="forbidden"
-        description="Tài khoản của bạn không có quyền truy cập vào trang này."
-      />
-    );
-  }
+export default function ProtectedRoute({
+    allowedRoles
+}) {
+    const {
+        user,
+        isAuthenticated,
+        isLoading
+    } = useAuth();
 
-  return <Outlet />;
+    const location = useLocation();
+
+    if (isLoading) {
+        return (
+            <div className="py-12 text-center text-zinc-500">
+                Đang kiểm tra quyền truy cập...
+            </div>
+        );
+    }
+
+    if (!isAuthenticated) {
+        return (
+            <Navigate
+                to="/signin"
+                state={{
+                    from:
+                        location.pathname +
+                        location.search
+                }}
+                replace
+            />
+        );
+    }
+
+    if (
+        allowedRoles &&
+        !allowedRoles.includes(user.role)
+    ) {
+        return (
+            <ErrorPage
+                type="forbidden"
+                description="Tài khoản của bạn không có quyền truy cập trang này."
+            />
+        );
+    }
+
+    return <Outlet />;
 }
-
-export default ProtectedRoute;

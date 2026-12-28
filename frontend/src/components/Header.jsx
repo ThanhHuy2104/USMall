@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, NavLink, useNavigate } from 'react-router-dom'
 import { useAuth } from '../hooks/useAuth.js'
+import { toast } from 'sonner'
 
 const navClass = ({ isActive }) =>
   `whitespace-nowrap py-2 no-underline ${isActive ? 'font-bold text-[#1859bd]' : 'font-normal text-black'}`
@@ -11,6 +12,7 @@ export default function Header() {
   const [accountOpen, setAccountOpen] = useState(false)
   const accountRef = useRef(null)
   const accountButtonRef = useRef(null)
+  const [loggingOut, setLoggingOut] = useState(false)
 
   useEffect(() => {
     if (!accountOpen) return undefined
@@ -24,13 +26,31 @@ export default function Header() {
   }, [accountOpen])
 
   async function handleLogout() {
-    try {
-      await Logout()
-    } finally {
-      setAccountOpen(false)
-      navigate('/signin')
+    if (loggingOut) {
+        return;
     }
-  }
+
+    setLoggingOut(true);
+
+    try {
+        await Logout();
+
+        setAccountOpen(false);
+
+        toast.success('Đăng xuất thành công.');
+
+        navigate('/signin', {
+            replace: true
+        });
+    } catch (error) {
+        toast.error(
+            error.response?.data?.message ||
+            'Không thể đăng xuất. Vui lòng thử lại.'
+        );
+    } finally {
+        setLoggingOut(false);
+    }
+}
 
   return (
     <header className="fixed inset-x-0 top-0 z-50 border-b border-[#bfd4f0] bg-white">
@@ -84,7 +104,15 @@ export default function Header() {
               aria-controls="account-links"
               onClick={() => setAccountOpen((open) => !open)}
             >
-              <span aria-hidden="true">MA</span>
+              <span aria-hidden="true">
+                  {user.fullName
+                      ?.trim()
+                      .split(/\s+/)
+                      .slice(-2)
+                      .map((word) => word[0])
+                      .join('')
+                      .toUpperCase() || 'U'}
+              </span>
             </button>
             <nav
               id="account-links"

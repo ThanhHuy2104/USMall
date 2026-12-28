@@ -1,82 +1,171 @@
-import axios from "axios";
-// Các service dùng chung api này. VITE_API_URL được khai báo trong file env của frontend.
+import axios from 'axios';
+
 const api = axios.create({
-  baseURL: import.meta.env.VITE_API_URL,
-  // Báo cho backend biết phần thân của request mặc định có dạng JSON.
-  headers: { "Content-Type": "application/json" },
-  // Cho phép trình duyệt gửi cookie đến backend, kể cả khi frontend chạy ở cổng khác.
-  // API làm mới token dùng refresh cookie này.
-  withCredentials: true,
+    baseURL: import.meta.env.VITE_API_URL,
+    headers: {
+        'Content-Type': 'application/json'
+    },
+    withCredentials: true
 });
 
-// null khi rảnh. Khi đang làm mới token, biến này giữ kết quả đang chờ để nhiều request cùng dùng.
 let pendingRefresh = null;
 
-// previousToken là access token trong sessionStorage lúc bắt đầu làm mới.
-async function refreshAccessToken(previousToken) {
-  try {
-    const { data } = await api.post("/auth/refresh");
-    // Trong lúc chờ, người dùng có thể đã đăng xuất hoặc đổi tài khoản. Khi đó bỏ kết quả cũ.
-    if (sessionStorage.getItem("accessToken") !== previousToken) return;
-    // Lưu token mới cho các request sau và báo AuthContext cập nhật state qua event.detail.accessToken.
-    sessionStorage.setItem("accessToken", data.accessToken);
-    window.dispatchEvent(new CustomEvent("auth:refreshed", { detail: { accessToken: data.accessToken } }));
-    return data.accessToken;
-  } catch (error) {
-    // Nếu backend từ chối làm mới và đây vẫn là phiên ban đầu, xóa phiên rồi báo AuthContext.
-    // Lỗi mạng hoặc lỗi máy chủ (5xx) vẫn được trả về nhưng người dùng giữ phiên để thử lại.
-    if ([400, 401, 403].includes(error.response?.status) && sessionStorage.getItem("accessToken") === previousToken) {
-      sessionStorage.removeItem("accessToken");
-      sessionStorage.removeItem("user");
-      window.dispatchEvent(new Event("auth:expired"));
-    }
-    throw error;
-  } finally {
-    // Chạy cả khi thành công lẫn khi lỗi, để lần sau có thể bắt đầu một lượt làm mới khác.
-    pendingRefresh = null;
-  }
+export function clearStoredSession() {
+    sessionStorage.removeItem('accessToken');
+    sessionStorage.removeItem('user');
+    sessionStorage.removeItem('sessionKey');
 }
 
-// 1. Trước mỗi lần gửi, Axios đưa cấu hình request (URL, headers, ...) vào đây.
+function getSessionKey() {
+    return sessionStorage.getItem('sessionKey');
+}
+
+// Làm mới access token bằng refresh cookie.
+export function refreshSession() {
+    const sessionKey = getSessionKey();
+
+    if (!sessionKey) {
+        return Promise.reject(
+            new Error('Không có phiên đăng nhập.')
+        );
+    }
+
+    if (pendingRefresh?.key === sessionKey) {
+        return pendingRefresh.promise;
+    }
+
+    const promise = api.post('/auth/refresh')
+        .then(({ data }) => {
+            // Không ghi đè phiên mới bằng kết quả cũ.
+            if (getSessionKey() !== sessionKey) {
+                throw new Error(
+                    'Phiên đăng nhập đã thay đổi.'
+                );
+            }
+
+            if (!data.accessToken || !data.user) {
+                throw new Error(
+                    'Dữ liệu phiên không hợp lệ.'
+                );
+            }
+
+            sessionStorage.setItem(
+                'accessToken',
+                data.accessToken
+            );
+
+            sessionStorage.setItem(
+                'user',
+                JSON.stringify(data.user)
+            );
+
+            window.dispatchEvent(
+                new CustomEvent(
+                    'auth:refreshed',
+                    {
+                        detail: {
+                            user: data.user,
+                            accessToken: data.accessToken
+                        }
+                    }
+                )
+            );
+
+            return data;
+        })
+        .catch((error) => {
+            const status = error.response?.status;
+
+            if (
+                [400, 401, 403].includes(status) &&
+                getSessionKey() === sessionKey
+            ) {
+                clearStoredSession();
+
+                window.dispatchEvent(
+                    new Event('auth:expired')
+                );
+            }
+
+            throw error;
+        })
+        .finally(() => {
+            if (pendingRefresh?.promise === promise) {
+                pendingRefresh = null;
+            }
+        });
+
+    pendingRefresh = {
+        key: sessionKey,
+        promise
+    };
+
+    return promise;
+}
+
+// Gắn access token vào các request.
 api.interceptors.request.use((config) => {
-  const token = sessionStorage.getItem("accessToken");
+    const token =
+        sessionStorage.getItem('accessToken');
 
-  // Gửi access token qua header Authorization. Riêng /auth/refresh dùng cookie ở trên.
-  if (token && config.url !== "/auth/refresh") {
-    config.headers.Authorization = `Bearer ${token}`;
-  }
+    const isAuthRequest =
+        config.url?.startsWith('/auth/');
 
-  return config; // Axios tiếp tục gửi request với cấu hình này.
+    if (token && !isAuthRequest) {
+        config.headers.Authorization =
+            `Bearer ${token}`;
+
+        config._sessionKey = getSessionKey();
+        config._sentToken = token;
+    } else {
+        config.headers.delete('Authorization');
+    }
+
+    return config;
 });
 
-// 2. Sau khi nhận phản hồi, Axios gọi hàm đầu nếu thành công hoặc hàm thứ hai nếu có lỗi.
+// Nếu access token hết hạn, thử làm mới một lần.
 api.interceptors.response.use(
-  (response) => response,
-  async (error) => {
-    const config = error.config; // Cấu hình của request bị lỗi, dùng để gửi lại đúng request đó.
-    const token = sessionStorage.getItem("accessToken");
-    // Chỉ thử làm mới khi có phiên và backend trả 401. Lỗi mạng có thể thiếu response.
-    // Bỏ qua các API /auth/ để lỗi đăng nhập hay lỗi refresh không kích hoạt refresh lần nữa.
-    if (error.response?.status !== 401 || !config || config._retry || !token || config.url?.startsWith("/auth/")) {
-      throw error;
-    }
+    (response) => response,
 
-    config._retry = true; // Đánh dấu để mỗi request chỉ được gửi lại một lần.
+    async (error) => {
+        const config = error.config;
 
-    try {
-      // ??= chỉ gọi hàm bên phải nếu pendingRefresh đang null hoặc undefined.
-      // Nếu 3 request cùng gặp 401 khi đang refresh, cả 3 cùng chờ một kết quả ở dòng await.
-      pendingRefresh ??= refreshAccessToken(token);
-      const refreshed = await pendingRefresh;
-      // Chỉ gửi lại nếu token vừa nhận vẫn thuộc phiên hiện tại.
-      if (!refreshed || refreshed !== sessionStorage.getItem("accessToken")) throw error;
-    } catch {
-      // Trả lỗi 401 của request ban đầu cho nơi gọi API khi không thể dùng token mới.
-      throw error;
+        if (
+            error.response?.status !== 401 ||
+            !config ||
+            config._retry ||
+            config.url?.startsWith('/auth/') ||
+            !config._sessionKey ||
+            config._sessionKey !== getSessionKey()
+        ) {
+            throw error;
+        }
+
+        config._retry = true;
+
+        const currentToken =
+            sessionStorage.getItem('accessToken');
+
+        try {
+            // Nếu request khác chưa làm mới token,
+            // bắt đầu refresh hoặc chờ refresh đang chạy.
+            if (currentToken === config._sentToken) {
+                await refreshSession();
+            }
+
+            if (
+                config._sessionKey !== getSessionKey() ||
+                !sessionStorage.getItem('accessToken')
+            ) {
+                throw error;
+            }
+
+            return api(config);
+        } catch {
+            throw error;
+        }
     }
-    // 3. Gửi lại request ban đầu. Interceptor ở bước 1 tự gắn access token mới.
-    return api(config);
-  },
 );
 
-export default api; // Các service import api để dùng chung cấu hình và hai interceptor.
+export default api;

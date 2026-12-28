@@ -1,6 +1,14 @@
-import { useContext } from "react";
-import { AuthContext } from "../contexts/AuthContext.jsx";
+import { useContext } from 'react';
+import { AuthContext } from '../contexts/AuthContext.jsx';
 
 export function useAuth() {
-  return useContext(AuthContext);
+    const context = useContext(AuthContext);
+
+    if (!context) {
+        throw new Error(
+            'useAuth phải được sử dụng bên trong AuthProvider.'
+        );
+    }
+
+    return context;
 }
