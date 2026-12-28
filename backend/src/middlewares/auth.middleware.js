@@ -1,55 +1,105 @@
 import { verifyAccessToken } from '../utils/jwt.util.js';
 import db from '../config/db.js';
+import { AppError } from '../utils/appError.util.js';
 
-export const protectedAuth = async (req, res, next) => {
+export const protectedAuth = async (
+    req,
+    res,
+    next
+) => {
     try {
-        // Lấy token từ header
-        const authHeader = req.headers['authorization']
-        const token = authHeader && authHeader.split(' ')[1];
+        const authorization =
+            req.headers.authorization;
 
-        if(!token) {
-            return res.status(401).json({message: "Không tìm thấy access token!!!"})
+        const match = authorization?.match(
+            /^Bearer\s+(\S+)$/i
+        );
+
+        if (!match) {
+            return next(
+                new AppError(
+                    'Vui lòng đăng nhập.',
+                    401
+                )
+            );
         }
-        // Xác minh token hợp lệ bằng utility
-        let decodedUser;
+
+        const token = match[1];
+
+        let payload;
+
         try {
-            decodedUser = verifyAccessToken(token);
-        } catch (err) {
-            console.error(err)
-            return res.status(401).json({message: "Access token hết hạn hoặc không đúng"})
+            payload = verifyAccessToken(token);
+        } catch {
+            return next(
+                new AppError(
+                    'Access token hết hạn hoặc không hợp lệ.',
+                    401
+                )
+            );
         }
 
-        // Tìm user
-        const [user] = await db.execute(
-            `SELECT id, role, full_name AS fullName, email FROM users WHERE id = ?`,
-            [decodedUser.userId]
-        )
+        const [rows] = await db.execute(
+            `SELECT u.id, u.email,
+                    u.full_name AS fullName,
+                    u.role
+             FROM users AS u
 
-        if(user.length === 0) {
-            return res.status(404).json({message: "Người dùng không tồn tại!!!"})
+             INNER JOIN auth_sessions AS s
+                ON s.user_id = u.id
+
+             WHERE u.id = ?
+               AND s.id = ?
+               AND s.expires_at > UTC_TIMESTAMP()
+
+             LIMIT 1`,
+            [
+                payload.userId,
+                payload.sessionId
+            ]
+        );
+
+        if (rows.length === 0) {
+            return next(
+                new AppError(
+                    'Tài khoản hoặc phiên đăng nhập không còn hợp lệ.',
+                    401
+                )
+            );
         }
-        // Trả user về trong req
-        console.log('Thành công')
-        req.user = user[0]
-        req.userId = user[0].id
-        next()
 
+        req.user = rows[0];
+        req.userId = rows[0].id;
+        req.sessionId = payload.sessionId;
+
+        next();
     } catch (error) {
-        console.error('Lỗi xác minh jwt!!!', error)
-        return res.status(500).json({message: "Lỗi hệ thống"})
+        next(error);
     }
-}
+};
 
-export const adminRole = (req, res, next) => {
-    try {
-        // Kiểm tra xem user có phải admin không
-        if (req.user.role === 'ADMIN') {
-            console.log('Đây là admin');
-            return next();
-        }
-        return res.status(403).json({message: "Bạn không có quyền truy cập"});
-    } catch (error) {
-        console.error('Lỗi xác minh roleId!!!', error)
-        return res.status(500).json({message: "Lỗi hệ thống"})
+export const adminRole = (
+    req,
+    res,
+    next
+) => {
+    if (!req.user) {
+        return next(
+            new AppError(
+                'Vui lòng đăng nhập.',
+                401
+            )
+        );
     }
-}
+
+    if (req.user.role !== 'ADMIN') {
+        return next(
+            new AppError(
+                'Bạn không có quyền quản trị.',
+                403
+            )
+        );
+    }
+
+    next();
+};

@@ -1,20 +1,61 @@
 import { Router } from 'express';
+
 import { validate } from '../../middlewares/validate.middleware.js';
-import { signInSchema, signUpSchema } from '../../validators/auth.schema.js';
+
+import {
+    signInSchema,
+    signUpSchema
+} from '../../validators/auth.schema.js';
+
+import { AppError } from '../../utils/appError.util.js';
+
 import * as controller from './auth.controller.js';
 
 const router = Router();
 
-// Đăng ký tài khoản dùng chung cho việc mua và bán hàng.
-router.post('/signup', validate(signUpSchema), controller.signup);
+function checkOrigin(req, res, next) {
+    const origin = req.get('Origin');
 
-// Đăng nhập bằng thông tin tài khoản để bắt đầu phiên làm việc.
-router.post('/signin', validate(signInSchema), controller.signin);
+    const allowedOrigin =
+        process.env.CLIENT_URL ||
+        'http://localhost:5173';
 
-// Dùng refresh token để cấp lại access token khi phiên đăng nhập còn hiệu lực.
-router.post('/refresh', controller.refresh);
+    if (origin && origin !== allowedOrigin) {
+        return next(
+            new AppError(
+                'Nguồn yêu cầu không được phép.',
+                403
+            )
+        );
+    }
 
-// Kết thúc phiên đăng nhập hiện tại.
-router.post('/logout', controller.logout);
+    next();
+}
+
+// Giữ nguyên route signup cho bài cá nhân.
+router.post(
+    '/signup',
+    validate(signUpSchema),
+    controller.signup
+);
+
+router.post(
+    '/signin',
+    checkOrigin,
+    validate(signInSchema),
+    controller.signin
+);
+
+router.post(
+    '/refresh',
+    checkOrigin,
+    controller.refresh
+);
+
+router.post(
+    '/logout',
+    checkOrigin,
+    controller.logout
+);
 
 export default router;

@@ -7,4 +7,15 @@ export async function getProfile(userId) {}
 export async function updateProfile(userId, changes) {}
 
 // Quản trị viên xem danh sách tài khoản.
-export async function listUsers() {}
+export async function listUsers() {
+    const [rows] = await pool.execute(
+        `SELECT id,
+                email,
+                full_name AS fullName,
+                role
+         FROM users
+         ORDER BY id ASC`
+    );
+
+    return rows;
+}

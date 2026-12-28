@@ -10,6 +10,26 @@ CREATE TABLE IF NOT EXISTS users (
     role ENUM('USER', 'ADMIN') NOT NULL DEFAULT 'USER'
 );
 
+CREATE TABLE IF NOT EXISTS auth_sessions (
+    id CHAR(36) PRIMARY KEY,
+
+    user_id INT UNSIGNED NOT NULL,
+
+    token_hash CHAR(64) NOT NULL UNIQUE,
+
+    expires_at DATETIME NOT NULL,
+
+    created_at TIMESTAMP NOT NULL
+        DEFAULT CURRENT_TIMESTAMP,
+
+    INDEX idx_auth_sessions_user_id (user_id),
+    INDEX idx_auth_sessions_expires_at (expires_at),
+
+    FOREIGN KEY (user_id)
+        REFERENCES users(id)
+        ON DELETE CASCADE
+);
+
 CREATE TABLE IF NOT EXISTS categories (
     id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
     name VARCHAR(120) NOT NULL UNIQUE

@@ -7,4 +7,6 @@ export function getProfile(userId) {}
 export function updateProfile(userId, changes) {}
 
 // Quản trị viên xem danh sách tài khoản.
-export function listUsers() {}
+export function listUsers() {
+    return repository.listUsers();
+}

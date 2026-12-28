@@ -8,4 +8,10 @@ export async function getProfile(req, res) {}
 export async function updateProfile(req, res) {}
 
 // Khung liệt kê tài khoản cho quản trị viên.
-export async function listUsers(req, res) {}
+export async function listUsers(req, res) {
+    const users = await service.listUsers();
+
+    return res.status(200).json({
+        users
+    });
+}
